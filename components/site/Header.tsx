@@ -18,6 +18,8 @@ export function Header() {
   const [open, setOpen] = useState(false);
   const nameRef = useRef<HTMLSpanElement>(null);
   const taglineRef = useRef<HTMLSpanElement>(null);
+  const menuRef = useRef<HTMLElement>(null);
+  const burgerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const fitTag = () => {
@@ -47,17 +49,28 @@ export function Header() {
   }, []);
 
   useEffect(() => {
-    const close = () => setOpen(false);
+    if (!open) return;
+
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (burgerRef.current?.contains(target) || menuRef.current?.contains(target)) return;
+      setOpen(false);
+    };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        burgerRef.current?.focus();
+      }
     };
-    document.addEventListener("click", close);
-    window.addEventListener("keydown", onKey);
+
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKey);
     return () => {
-      document.removeEventListener("click", close);
-      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKey);
     };
-  }, []);
+  }, [open]);
 
   function toggleTheme() {
     const nextDark = document.documentElement.dataset.theme !== "dark";
@@ -115,13 +128,13 @@ export function Header() {
             </svg>
           </button>
           <button
+            ref={burgerRef}
             className="burger"
-            aria-label="Menu"
+            type="button"
+            aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
-            onClick={(event) => {
-              event.stopPropagation();
-              setOpen((value) => !value);
-            }}
+            aria-controls="site-menu"
+            onClick={() => setOpen((value) => !value)}
           >
             <i />
             <i />
@@ -129,7 +142,12 @@ export function Header() {
           </button>
         </div>
       </header>
-      <nav className={`menu${open ? " open" : ""}`} onClick={(event) => event.stopPropagation()}>
+      <nav
+        ref={menuRef}
+        id="site-menu"
+        className={`menu${open ? " open" : ""}`}
+        aria-label="Main navigation"
+      >
         {NAV.map((item) => (
           <Link key={item.href} href={item.href} onClick={() => setOpen(false)}>
             {item.label}
